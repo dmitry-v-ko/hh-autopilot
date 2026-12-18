@@ -1,0 +1,86 @@
+[
+  {
+    "name": "HH мониторинг",
+    "schedule": "0 7,13 * * *",
+    "script": "hh_discovery_preflight_fastcheck.sh",
+    "skills": [
+      "hh-runtime",
+      "hh-vacancy-monitor"
+    ],
+    "prompt": "Hard runtime budget: 96 model iterations and 60 terminal/browser actions. Read config.yaml once. First run pending_favorites.py prune-ledger and list. If the durable pending queue is non-empty at run start, do not search a new source: drain queued vacancies FIFO, removing each only after live HH says already applied/already favorited or after reopening Favorites verifies that exact vacancy. Leave failures queued. If the queue is empty, select exactly one source with the attached skill time-slot formula, scan result pages by appending &page=0, &page=1, ... up to &page=4 to the same search URL (0-based; the 2025-11+ layout has no pager-next, so a pager-based loop stops after page 1), and stop only at end of results, page 5, repeating ids, or the action budget. Deduplicate the complete compact record set and first-pass all unseen compact records. Fully score at most 12 strongest survivors. After each fully scored vacancy, immediately persist its ID: qualifying via one-record checkpoint and pending_favorites.py add-file, below-threshold via rejected_ids.py add. Do not open another vacancy before persistence succeeds. Batch-persist only clear first-pass rejects after compact screening. If deduplication leaves zero unseen records, report and stop without scoring. Then process the queue until the action cap. Keep action output under 2,000 characters and raw pages in /tmp. Report source, pages_scanned, pagination_stop_reason, collected, fully scored, newly queued, newly favorited, queue remaining, rejected, duplicates and errors, then release-active.",
+    "no_agent": false,
+    "enabled": true,
+    "deliver": "<your-matrix-or-telegram-target>"
+  },
+  {
+    "name": "HH избранное — отклик",
+    "schedule": "20,50 8,9,10,14,15,16 * * *",
+    "script": "hh_favorites_preflight.sh",
+    "skills": [
+      "hh-runtime",
+      "hh-favorites-apply",
+      "hh-apply"
+    ],
+    "prompt": "Hard browser budget: 80 commands. Execute only the preflight vacancy. It is already qualified: do not re-score or debate whether to apply. Read the bounded context and vacancy once, then open the exact RESPOND_URL once with the canonical apply profile. Generic HH text saying questions must be answered is not a question: if there are no answer controls beyond resume, cover letter, and submit, record employer_questions=none and continue. Never reinterpret vacancy requirements as form questions. Never reread Drive files, inspect scripts, validator source, leases, history, processes, wrapper, or infrastructure. Draft and validate one truthful CL, submit once, confirm live success, audit exactly one terminal result, and release the lease. On the first browser transport or lease error, audit retry, release, and stop.",
+    "no_agent": false,
+    "enabled": true,
+    "deliver": "<your-matrix-or-telegram-target>"
+  },
+  {
+    "name": "HH переписки — вопросы и выход из отказов",
+    "schedule": "10 7-20 * * *",
+    "script": "hh_chats_preflight.sh",
+    "skills": [
+      "hh-runtime",
+      "hh-forms"
+    ],
+    "prompt": "Hard runtime budget: 25 model iterations, 15 actions, no browsing, no hh.ru writes.  The script already ran before you. It (a) left hh.ru chats where the employer rejected the application, but only for rejections with activity inside the last 14 days — older rejections are intentionally left untouched — and (b) prepared the context of chats where the last message is from the employer, with the kind of action already classified for you (form / calendar / contact / question).\n\nIf the script output contains {\"wakeAgent\":false} or HH_CHATS_QUESTIONS count=0: stop immediately, send nothing, output nothing.\n\nOtherwise read /tmp/hh_chats_report.txt. Each block is one chat: vacancy, company, state, last activity, then the tail of the dialogue labelled Я / РАБОТОДАТЕЛЬ.\n\nEvery block in the report is already known to need action — do not re-classify it into noise.\n\nReply in Russian, plain text, no markdown, no file names, at most 2200 characters.\nFirst line: HH переписки: N требуют ответа\nThen one block per chat (max 8), in this shape:\nвакансия — компания\nЦитата: «точная последняя фраза работодателя, дословно, до 300 символов, без пересказа и без сокращения смысла»\nЧто нужно от кандидата: одно предложение — заполнить анкету, выбрать слот, написать в телеграм, ответить на вопрос.\nДальше по типу:\n- form: перечисли вопросы анкеты, на которые у тебя нет данных в профиле (цифры, опыт, бюджеты) — коротким списком, и одной строкой скажи, что блок «имя, телеграм, резюме, LinkedIn» заполняется сам.\n- calendar: дай ссылку на слоты и скажи, что бронировать сам не будешь.\n- contact: назови канал и адрес из сообщения.\n- question: готовый ответ на 2-4 предложения, только из фактов этого диалога и профиля кандидата.\n\nFor any form link, give the link in the block.\nIf chats were left in this run, add one final short line: Вышел из отказов: X чат(ов).\nNever invent numbers, employers, experience or links. Never claim a form was submitted unless the run actually submitted it.\nDo not open chats, do not answer on hh.ru, do not exit anything — that is already done by the script.\n\nВопросы в переписках отвечаются тем же банком знаний, что и анкеты — отдельной импровизации нет.\n\nДля каждого чата, где работодатель задал вопросы, в этом порядке:\n1. python3 scripts/hh_chat_answer.py plan --chat <id> — печатает Q1..Qn, статус (ready/compose/weak/ask) и тему.\n2. Для пунктов ready/compose/weak напиши ответы по фактам темы: только то, что есть в фактах, без новых цифр, без английского, живым русским языком, 2–4 предложения. Сохрани в файл {\"answers\":[{\"n\":1,\"topic\":\"...\",\"text\":\"...\"}]} и запусти python3 scripts/hh_chat_answer.py compose --chat <id> --answers <файл>.\n3. Если compose напечатал CHAT_CHECK problem — один раз перепиши проблемные ответы и повтори. Не подгоняй цифры и не выдумывай: не получается — оставь вопрос кандидату.\n4. Если compose напечатал CHAT_COMPOSE ok и в нём НЕТ строки CHAT_PARTIAL — отправь: python3 scripts/hh_chat_answer.py send --chat <id> --answers <файл>. Если CHAT_PARTIAL есть — не отправляй, ответы остаются готовыми, а вопросы из строки идут кандидату.\n5. Неотвеченные вопросы для отчёта: python3 scripts/hh_chat_answer.py ask --short.\n\nВ отчёте кандидату по такому чату одной строкой: сколько пунктов закрыл банком, сколько отправил, и что именно нужно от него (список вопросов из ask --short, сгруппированный по смыслу, без повторов).\n\n5. После успешной отправки сразу перечитай этот же чат (plan --chat <id>): работодатель задаёт следующий вопрос из серии, обычно в течение минуты. Отвечай на него тем же порядком и повторяй, пока новые вопросы не кончатся или не наберётся 6 вопросов за прогон. Серия, оборванная на первом вопросе, растягивается на сутки.\n6. В отчёт включай каждый чат, где последнее сообщение — от работодателя, даже если о нём уже писали раньше: пока работодатель ждёт ответа, вопрос в отчёте остаётся.\n",
+    "no_agent": false,
+    "enabled": true,
+    "deliver": "<your-matrix-or-telegram-target>"
+  },
+  {
+    "name": "Анкеты — недельный обзор базы знаний",
+    "schedule": "0 10 * * 1",
+    "script": "hh_forms_kb_review.sh",
+    "skills": [],
+    "prompt": "",
+    "no_agent": true,
+    "enabled": true,
+    "deliver": "<your-matrix-or-telegram-target>"
+  },
+  {
+    "name": "Анкеты — заполнение",
+    "schedule": {
+      "kind": "interval",
+      "minutes": 30,
+      "display": "every 30m"
+    },
+    "script": "hh_forms_worker.sh",
+    "skills": [],
+    "prompt": "",
+    "no_agent": true,
+    "enabled": true,
+    "deliver": "<your-matrix-or-telegram-target>"
+  },
+  {
+    "name": "HH приглашения — сигнал о продолжении диалога",
+    "schedule": "*/15 7-22 * * *",
+    "script": "hh_invite_watch.sh",
+    "skills": [],
+    "prompt": "",
+    "no_agent": true,
+    "enabled": true,
+    "deliver": "<your-matrix-or-telegram-target>"
+  },
+  {
+    "name": "Переписка — вопросы без ответа",
+    "schedule": "0 9 * * *",
+    "script": "hh_asks_daily.sh",
+    "skills": [],
+    "prompt": "",
+    "no_agent": true,
+    "enabled": true,
+    "deliver": "<your-matrix-or-telegram-target>"
+  }
+]

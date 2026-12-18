@@ -1,0 +1,281 @@
+# HH Job Search — Конфигурация
+# Статические настройки: кто мы, что ищем, как ищем.
+# Динамика (статусы откликов) — в references/memory.md
+
+## Candidate
+
+candidate:
+  name: "{{CANDIDATE_FULL_NAME}}"
+  phone: "{{PHONE}}"
+  email: "{{HH_EMAIL}}"
+  telegram: "{{TELEGRAM}}"
+  linkedin: "{{LINKEDIN_URL}}"
+  preferred_contact: "{{PREFERRED_CONTACT}}"
+
+  positioning:
+    primary: "{{POSITIONING_PRIMARY}}"
+    aliases:
+      - "{{POSITIONING_ALIAS_1}}"
+      - "{{POSITIONING_ALIAS_2}}"
+      - "{{POSITIONING_ALIAS_3}}"
+      - "{{POSITIONING_ALIAS_4}}"
+      - "{{POSITIONING_ALIAS_5}}"
+
+  work_format: "remote"
+  salary_floor: 0  # RUB: заполнить — зарплата должна быть ≥ этой цифры в ЛЮБОЙ точке диапазона
+  experience_years: "{{EXPERIENCE_YEARS}}"
+
+  key_facts:
+    - "{{KEY_FACT_1}}"
+    - "{{KEY_FACT_2}}"
+    - "{{KEY_FACT_3}}"
+    - "{{KEY_FACT_4}}"
+    - "{{KEY_FACT_5}}"
+    - "{{KEY_FACT_6}}"
+
+  tech_stack:
+    llm: ["OpenAI API", "Claude", "Gemini"]
+    automation: ["n8n", "Make", "REST API", "webhooks"]
+    crm: ["Bitrix24", "AmoCRM"]
+    messaging: ["WhatsApp Business API", "Telegram API"]
+    ai_practices: ["RAG", "prompt engineering", "tool calling", "agents", "human-in-the-loop"]
+
+  languages:
+    russian: "{{LEVEL_RU}}"
+    english: "{{LEVEL_EN}}"
+
+## What We Do
+
+workflow:
+  description: >
+    Мониторинг hh.ru: поиск релевантных AI-вакансий, скрининг по профилю кандидата,
+    подготовка и отправка откликов с сопроводительными письмами, отслеживание статусов.
+  steps:
+    - "Открыть поисковые URL из config.yaml"
+    - "Извлечь список вакансий (browser_console + JS)"
+    - "Отсеять по screening criteria"
+    - "Открыть перспективные, проверить детали и статус"
+    - "Отчитаться только о новых релевантных"
+    - "По запросу — отклик с cover letter (500 знаков, 4 элемента)"
+
+## Search Configuration
+
+search:
+  urls:
+    by_resume: "https://hh.ru/search/vacancy?ored_clusters=true&resume={{RESUME_ID}}756342&work_format=REMOTE&search_period=3&salary_mode=MONTH&search_field=name&search_field=company_name&search_field=description&enable_snippets=false"
+    ai_keyword: "https://hh.ru/search/vacancy?text=AI+not+%D0%B4%D0%B8%D0%B7%D0%B0%D0%B9%D0%BD%D0%B5%D1%80+not+Scientist+not+%D0%BB%D0%B8%D1%87%D0%BD%D1%8B%D0%B9+not+qa+not+ml+not+%D1%81%D1%82%D0%B0%D0%B6%D0%B5%D1%80+not+junior+not+fullstack+not+backend&ored_clusters=true&items_on_page=50&search_field=description&search_field=name&search_period=3&work_format=REMOTE&suggestId=88f79d2c-fe6f-44a0-a6cc-82d5e9a7451a&hhtmFrom=vacancy_search_list&hhtmFromLabel=vacancy_search_line&salary_mode=MONTH"
+    ii_keyword: "https://hh.ru/search/vacancy?text=%D0%98%D0%98+not+%D0%B4%D0%B8%D0%B7%D0%B0%D0%B9%D0%BD%D0%B5%D1%80+not+Scientist+not+%D0%BB%D0%B8%D1%87%D0%BD%D1%8B%D0%B9+not+qa+not+ml+not+%D1%81%D1%82%D0%B0%D0%B6%D0%B5%D1%80+not+junior+not+fullstack+not+backend&ored_clusters=true&items_on_page=50&search_field=description&search_field=name&search_period=3&work_format=REMOTE&suggestId=88f79d2c-fe6f-44a0-a6cc-82d5e9a7451a&hhtmFrom=vacancy_search_list&hhtmFromLabel=vacancy_search_line&salary_mode=MONTH"
+
+  # Ротация by_resume — каждый цикл крона использует одно резюме из списка,
+  # циклически перебирая их. Файл состояния: /tmp/hh_by_resume_index.txt
+  by_resume_urls:
+    - name: "CMO / AI-трансформация маркетинга"
+      hash: "f32e91d7ff0f70c62b0039ed1f62485a6b464a"
+      weight: 2  # стартовый вес (1=редко, 3=часто, 2=норма)
+      url: "https://hh.ru/search/vacancy?resume={{RESUME_ID}}6b464a&from=resumelist&search_field=name&search_field=company_name&search_field=description&work_format=REMOTE&enable_snippets=false&search_period=3&salary_mode=MONTH"
+    - name: "AI Lead / Архитектор AI-автоматизаций"
+      hash: "37a93509ff0ef862850039ed1f357444756342"
+      weight: 3  # приоритет — самый активный поиск
+      url: "https://hh.ru/search/vacancy?resume={{RESUME_ID}}756342&from=resumelist&search_field=name&search_field=company_name&search_field=description&work_format=REMOTE&enable_snippets=false&search_period=3&salary_mode=MONTH"
+    - name: "AI Интегратор / внедрение AI"
+      hash: "33abfe83ff108bcb700039ed1f376b6c723876"
+      weight: 3
+      url: "https://hh.ru/search/vacancy?resume={{RESUME_ID}}723876&from=resumelist&search_field=name&search_field=company_name&search_field=description&work_format=REMOTE&enable_snippets=false&search_period=3&salary_mode=MONTH"
+    - name: "CMO / Growth Crypto, Web3"
+      hash: "1e0a6adcff0c5b0d4e0039ed1f5a694e4f4249"
+      weight: 1  # нишевое, реже
+      url: "https://hh.ru/search/vacancy?resume={{RESUME_ID}}4f4249&from=resumelist&search_field=name&search_field=company_name&search_field=description&work_format=REMOTE&enable_snippets=false&search_period=3&salary_mode=MONTH"
+    - name: "Head of Brand & Communications"
+      hash: "47117db6ff0ededec10039ed1f715a53316f52"
+      weight: 1  # малый пул, редко
+      url: "https://hh.ru/search/vacancy?resume={{RESUME_ID}}316f52&from=resumelist&search_field=name&search_field=company_name&search_field=description&work_format=REMOTE&enable_snippets=false&search_period=3&salary_mode=MONTH"
+    - name: "Коммерческий Директор, AI-эксперт"
+      hash: "852a4469ff0f56081a0039ed1f6e484e493835"
+      weight: 2
+      url: "https://hh.ru/search/vacancy?resume={{RESUME_ID}}493835&from=resumelist&search_field=name&search_field=company_name&search_field=description&work_format=REMOTE&enable_snippets=false&search_period=3&salary_mode=MONTH"
+    - name: "Исполнительный директор (CEO)"
+      hash: "19c9d2bcff0f293d690039ed1f69787a697671"
+      weight: 1  # экспериментальное, реже
+      url: "https://hh.ru/search/vacancy?resume={{RESUME_ID}}697671&from=resumelist&search_field=name&search_field=company_name&search_field=description&work_format=REMOTE&enable_snippets=false&search_period=3&salary_mode=MONTH"
+
+  # Адаптация весов: если от resume за 3 цикла 0 score≥3 → weight -= 1 (мин 1).
+  # Если score≥3 найден → weight += 1 (макс 3).
+
+  filters:
+    salary_min: 199000
+    work_format: remote
+    search_period_days:
+      by_resume: 3
+      keyword: 3
+    items_per_page: 50
+    # Зарплата больше не режет выдачу на стороне hh: вакансии без указанной
+    # зарплаты попадают в выборку и оцениваются по hard_gates (unknown → не снижать).
+
+## Screening Criteria
+
+scoring:
+  method: "two-stage"
+  scale: "0-5"
+  auto_apply_threshold: 3
+  rejected_ids_file: "/data/.hermes/profiles/orchestrator/state/hh_rejected_ids.txt"
+  pending_favorites_file: "/data/.hermes/profiles/orchestrator/state/hh_pending_favorites.json"
+
+  stages:
+    first_pass: >
+      По названию и короткому сниппету отсечь только явно неподходящие вакансии.
+      Все подходящие, неоднозначные и недостаточно описанные передать во второй проход.
+    second_pass: >
+      Открыть полное описание и сначала применить hard_gates: зарплата, удалённый
+      формат, график, seniority и реальный масштаб ответственности. Затем оценить
+      задачи по каждому профилю. Совпадение по отдельной функции или ключевым словам
+      не компенсирует провал hard gate. Итоговый score — максимум по профилям;
+      в результате указать matched_profile, признаки за и против и сработавшие gates.
+
+  hard_gates:
+    - "Явно указанная гарантированная зарплата, у которой вся вилка ниже 199000 RUB в месяц, → score максимум 2. Вилка, включающая 199000, допустима. Если зарплата не указана, считать её unknown и не снижать score только по этой причине."
+    - "Формат не remote → score максимум 2."
+    - "Обязательный график 6/1 либо постоянные вечерние/ночные смены → score максимум 2."
+    - "Для CMO: Specialist/Coordinator/исполнительский CRM, retention, SMM, content или performance manager без команды, бюджета, стратегии и владения функцией → score максимум 2."
+    - "Слова CRM/retention/growth/content/AI сами по себе не дают проходной балл; нужны подтверждённые seniority и ownership."
+
+  regression_cases:
+    - vacancy_id: "137497150"
+      expected_score_max: 2
+      reason: "CRM Marketing Specialist: обязательный график 6/1 с вечерними/ночными сменами и исполнительская CRM-роль без CMO-level ownership; отсутствие зарплаты само по себе не является hard gate."
+
+  profile_fit:
+    ai_lead:
+      fits: "Руководство AI-направлением, AI-трансформация, внедрение LLM/агентов, архитектура AI-автоматизаций."
+      does_not_fit: "Обычная разработка; ML/Data Science без внедрения в бизнес; узкие технические роли без leadership или интеграций."
+    ai_integrator:
+      fits: "Hands-on внедрение AI-агентов, RAG, чат- и voice-ботов, CRM/API-интеграций, n8n/Make и бизнес-автоматизаций."
+      does_not_fit: "Чистый backend/frontend; фундаментальный ML; аналитика данных; управленческие роли без hands-on внедрения."
+    cmo:
+      fits: >
+        Любые руководящие или предпринимательские роли в маркетинге: CMO, Head/Director/Lead,
+        growth, brand, content marketing, SMM/social media, performance, CRM, retention, product marketing,
+        partnerships, GTM; создание, запуск, руководство и улучшение контент-заводов и UGC-производства;
+        включая проектную, контрактную и консалтинговую работу, если есть самостоятельность
+        и ответственность за результат.
+      does_not_fit: >
+        Чисто исполнительские и узкофункциональные роли без уровня Head/Lead/Director/CMO
+        или эквивалентного владения функцией; Specialist, Coordinator, CRM/retention/SMM/content/
+        performance manager без команды, бюджета, стратегии и ответственности за результат всей функции.
+        Совпадение по CRM, retention или контенту не делает такую вакансию CMO-профилем.
+    web3_cmo:
+      fits: >
+        Любые роли в крипте, Web3 или blockchain, где зона ответственности связана
+        с маркетингом или продуктом: CMO, Head/Director/Lead, growth, brand, community,
+        content, partnerships, GTM, product marketing, product lead или CPO.
+      does_not_fit: >
+        Крипто-роли без маркетинговой или продуктовой ответственности: чистая разработка,
+        trading/quant, аналитика, безопасность, compliance, legal или operations.
+
+  cv_options:
+    ai_lead: "AI Lead | Руководитель AI-направления, AI-внедрение, AI-архитектура, LLM, агенты, автоматизация бизнес-процессов"
+    ai_integrator: "Hands-on AI Integrator | AI-агенты, RAG, чат-боты, voice AI, CRM/API-интеграции, n8n, Make, OpenAI API, Claude"
+    cmo: "CMO / AI Marketing | Маркетинг, рост, CMO, Head of Growth, CRM, retention, product marketing, SaaS, GTM"
+    web3_cmo: "Web3 CMO / Growth & Product | Crypto, blockchain, Web3-маркетинг, community, GTM, product marketing"
+
+  fit_scoring_rules:
+    # Баллы 0-5 для второго прохода по полному описанию
+    "5": "Прямое совпадение по задачам, уровню ответственности и формату работы хотя бы с одним профилем."
+    "4": "Большая часть задач и уровень ответственности совпадают; есть небольшие расхождения."
+    "3": "Значимая часть задач подходит и подтверждены требуемые seniority/ownership; неопределённость допустима только вне hard_gates."
+    "2": "Есть отдельные совпадения, но основная роль другая."
+    "1": "Только дальняя связь с одним из профилей."
+    "0": "Задачи и уровень роли явно не совпадают ни с одним профилем."
+
+  cv_selection_rules:
+    - condition: "В названии AI/LLM/агенты/AI-архитектор/AI-внедрение"
+      if_leader: "руководитель, lead, head, architect → cv: ai_lead"
+      if_hands_on: "разработчик, интегратор, automation specialist → cv: ai_integrator"
+    - condition: "В названии или полном описании есть crypto/Web3/blockchain и одновременно marketing/growth/brand/community/GTM/product/product marketing"
+      result: "cv: web3_cmo"
+    - condition: "В названии marketing/growth/CMO/CRM/retention/product marketing/partnerships/SaaS sales"
+      result: "cv: cmo"
+    - condition: "Обычная разработка, ML, data science, Salesforce, 1C, безопасность, игры, backend без AI"
+      result: "score ≤ 1, cv: none"
+    - note: "Выбирать только одно CV. Не додумывать задачи или стек, которых нет в полном описании."
+
+  limits:
+    - "Чистая разработка без AI/LLM/агентов → макс 1"
+    - "ML/Data Science/CV/Quant без бизнес-автоматизации → макс 1"
+    - "Обычный PM без AI/CRM/маркетинга → макс 3"
+    - "Узкая платформа (Salesforce, HubSpot, 1C) → макс 2"
+    - "Рядовые продажи без growth → макс 2"
+    - "Маркетинговый Specialist/обычный manager без leadership и владения функцией → макс 2"
+    - "Зарплата не указана → unknown; не снижать score только по этой причине"
+    - "График 6/1 или обязательные вечерние/ночные смены → макс 2"
+    - "Мало информации — не ставить 5"
+
+  format:
+    json: '{"id":"...","title":"...","score":0,"matched_profile":"none","cv":"none","pros":[],"cons":[],"reason":"..."}'
+
+## Resume Selection
+
+resumes:
+  ai_lead: "AI Lead | Внедрение AI в бизнес-процессы | AI-агенты, CRM-автоматизация, обучение команд"
+  cmo: "AI-first CMO / Директор по маркетингу / ИИ в маркетинге"
+  web3_cmo: "CMO / Growth Crypto, Web3"
+
+  selection_rules:
+    - role_type: "AI implementation / automation / agents / CRM / voice agents / AI transformation"
+      resume: "ai_lead"
+    - role_type: "Crypto / Web3 / blockchain with marketing or product responsibility"
+      resume: "web3_cmo"
+    - role_type: "CMO / marketing leadership (AI secondary)"
+      resume: "cmo"
+    - note: "Всегда проверять выбранное резюме в расширенной форме — HH может сбросить"
+
+## Cover Letter
+
+cover_letter:
+  max_chars: 500
+  language: "ru (en если вакансия явно англоязычная)"
+  structure:
+    - "Кто я — 1 предложение, результат а не должность"
+    - "Главное достижение — 1 цифра или кейс"
+    - "Почему интересна роль — 1 фраза, без лести"
+    - "Какую ценность принесу — какую проблему решу"
+
+  leadership_formula: "1 факт о себе + 1 сильный кейс + 1 обещание результата"
+
+  dont:
+    - "Приветствия и имя (HH и так видит)"
+    - "«Меня заинтересовала ваша вакансия»"
+    - "Пересказ резюме"
+    - "Благодарности"
+    - "«Стрессоустойчивый, коммуникабельный»"
+    - "История карьеры по годам"
+    - "Неподтверждённые утверждения"
+    - "Generic-энтузиазм"
+    - "Контакты (они в HH)"
+
+  examples: "references/cover-letter-template.md"
+
+
+data:
+  drive: "{{DRIVE_URL}}"
+  cv: "references/CV_HH_Candidate_2026.md"
+  context_file: "references/candidate_context.md"
+  hh_readme: "references/hh-readme-summary.md"
+  hh_links: "references/hh-links.md"
+  ai_skills: "references/ai-skills.md"
+  known_outcomes: "references/memory.md"
+  technical_notes: "references/hh-technical-notes.md"
+  cover_letter_template: "references/cover-letter-template.md"
+  note: "В Google Drive — все данные о кандидате, кейсы, резюме в разных форматах. Использовать как источник evidence для cover letter и откликов."
+
+## HH Resume URLs
+
+hh_resumes:
+  ai_lead: "https://hh.ru/resume/{{RESUME_ID}}756342"
+  ai_integrator: "https://hh.ru/resume/{{RESUME_ID}}723876"
+  web3_cmo: "https://hh.ru/resume/{{RESUME_ID}}4f4249"
+
+## Portfolio
+
+portfolio:
+  ai_only: "{{DRIVE_URL}}/view"
+  cmo_plus_ai: "{{DRIVE_URL}}/view"

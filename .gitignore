@@ -1,0 +1,37 @@
+# Секреты и личные данные — никогда
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+vault/
+*.passfile
+
+# Браузерные профили: cookies, сессии, кэш
+.chrome-*/
+chrome-*/
+Cookies
+*Cookies*
+
+# Состояние прогонов: личные данные работодателей и откликов
+application-log.json
+state/
+reports/
+task-results/
+logs/
+*.log
+
+# Базы и выводы кронов
+*.db
+*.db-wal
+*.db-shm
+cron/output/
+cron/deliveries.db
+cron/executions.db
+
+# Бэкапы и мусор
+*.backup*
+*.bak-*
+__pycache__/
+*.pyc
+.DS_Store

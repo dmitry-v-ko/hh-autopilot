@@ -1,0 +1,32 @@
+# Scoring Reference — Title-Based Rules
+
+## Score Levels (0-5)
+
+| Score | Triggers | Examples | Action |
+|-------|----------|---------|--------|
+| 5 | Direct leadership AI/marketing role | Head of AI, AI Lead, CMO, Архитектор мультиагентных систем, Lead of IT & AI | auto-apply |
+| 4 | Strong marketing/AI match | Product Marketing Manager, CRM-маркетолог, Senior Retention PM, Бизнес-аналитик (AI & CRM) | auto-apply |
+| 3 | Borderline — needs page check | PM in AI-company, Head of BD, Head of Retention, Бренд-менеджер, CPO, Senior AI Engineer | auto-apply |
+| 2 | Weak match | Sales manager без growth, Country manager, BDM, Category manager, Руководитель отдела аналитики | open page |
+| 1 | Distant connection | Python/Rust/Go developer, Data Scientist, BI-analyst, CTO | skip |
+| 0 | Not relevant | Rust/C++ dev, DevOps, Support, HR, Teacher, Translator, Designer, Sysadmin | skip |
+
+## Corrections from Past Runs
+
+- "Бренд-менеджер" / "Brand Manager" → Score 3-4 (NOT 0-1)
+- "Руководитель отдела аналитики" → Score 2 (analytics leadership, not pure analyst)
+- "Коммерческий директор" → Score 3-4
+- "Product Manager" → Score 3 (unless explicitly non-AI)
+- "Head of Business Development" → Score 3
+- "Sales Manager" без AI/growth/B2B/tech → Score 2 (config: "Рядовые продажи без growth → макс 2")
+- "Senior AI Engineer" / "Senior AI Chatbot Engineer" → Score 3-4
+- "Менеджер по продажам AI-инструментов" → Score 4
+- "CTO / Технический директор" → Score 1 (too technical, no AI angle shown)
+- "Team Lead группы мобильной разработки (офис)" → Score 0 (office-based, not remote)
+- "Middle DevOps / Senior DevOps" → Score 0
+
+## CV Selection
+
+- **ai_lead**: AI leadership, architecture, automation, LLM, agents, CRM integration
+- **ai_integrator**: Hands-on AI implementation, voice AI, RAG, chatbot, n8n/Make
+- **cmo**: Marketing, growth, CMO, Head of Marketing, CRM, retention, product marketing, SaaS, B2B, sales (with growth angle)
